@@ -3,8 +3,9 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
+const fs = require('fs');
 const path = require('path');
-const { errorHandler } = require('./middleware/errorHandler');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -87,8 +88,14 @@ app.use((req, _res, next) => {
 });
 
 // ── Static uploads ─────────────────────────────────────────────────────────
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+// Make sure the folder exists on a fresh clone (multer does not create it)
+const uploadsDir = path.join(__dirname, 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
+app.use('/uploads', express.static(uploadsDir, {
   setHeaders: (res) => {
+    // The shop runs on another origin (port 3000), so product images must be
+    // loadable cross-origin; helmet's default would block them
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     // Prevent uploaded files from being executed as scripts
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', 'attachment');
@@ -106,6 +113,9 @@ app.use('/api/delivery', require('./routes/delivery'));
 app.use('/api/support', require('./routes/support'));
 app.use('/api/upload', require('./routes/upload'));
 app.use('/api/ai', require('./routes/ai'));
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api', notFound);
 
 // ── Centralized Error Handler (OWASP A05) ─────────────────────────────────
 app.use(errorHandler);

@@ -113,3 +113,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-light); }
 }
 /* Only image wrappers should clip */
 .product-img-wrapper { overflow: hidden !important; }
+
+/* 404 page */
+.not-found { text-align: center; padding: 96px 20px; max-width: 520px; margin: 0 auto; }
+.not-found-emoji { font-size: 56px; margin-bottom: 12px; }
+.not-found h1 { margin-bottom: 8px; }
+.not-found p { color: #6c757d; margin-bottom: 24px; }
+.not-found .btn-primary { display: inline-block; text-decoration: none; }

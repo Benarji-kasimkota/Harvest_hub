@@ -15,8 +15,10 @@ let consumerToken, consumerId;
 let consumer2Token;
 let adminToken;
 
+// Prices and totals are now computed on the server from the product record;
+// the client-sent numbers below are ignored.
 const sampleOrder = () => ({
-  items: [{ name: 'Tomatoes', image: 'tom.jpg', price: 2.99, quantity: 2 }],
+  items: [{ product: productId, name: 'Tomatoes', image: 'tom.jpg', price: 2.99, quantity: 2 }],
   shippingAddress: { street: '123 Main St', city: 'Austin', state: 'TX', zipCode: '78701', country: 'USA' },
   subtotal: 5.98,
   shippingPrice: 0,
@@ -94,8 +96,68 @@ describe('POST /api/orders', () => {
       .send(sampleOrder());
     expect(res.body.items).toHaveLength(1);
     expect(res.body.items[0].name).toBe('Tomatoes');
-    expect(res.body.totalPrice).toBe(6.46);
+    // 2 x 2.99 = 5.98, + 5.99 shipping (under $50), + 8% tax 0.48
     expect(res.body.subtotal).toBe(5.98);
+    expect(res.body.shippingPrice).toBe(5.99);
+    expect(res.body.tax).toBe(0.48);
+    expect(res.body.totalPrice).toBe(12.45);
+  });
+
+  it('ignores prices and totals sent by the client', async () => {
+    const res = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({
+        ...sampleOrder(),
+        items: [{ product: productId, name: 'Tomatoes', price: 0.01, quantity: 2 }],
+        subtotal: 0.02, shippingPrice: 0, tax: 0, totalPrice: 0.02,
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.items[0].price).toBe(2.99);
+    expect(res.body.totalPrice).toBe(12.45);
+  });
+
+  it('gives free shipping over $50', async () => {
+    await Product.findByIdAndUpdate(productId, { stock: 100 });
+    const res = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({ ...sampleOrder(), items: [{ product: productId, quantity: 20 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.subtotal).toBe(59.8);
+    expect(res.body.shippingPrice).toBe(0);
+    expect(res.body.totalPrice).toBe(64.58);
+  });
+
+  it('rejects items without a product id with 400', async () => {
+    const res = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({ ...sampleOrder(), items: [{ name: 'Tomatoes', price: 2.99, quantity: 1 }] });
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 404 when a product no longer exists', async () => {
+    const res = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({ ...sampleOrder(), items: [{ product: new mongoose.Types.ObjectId().toString(), quantity: 1 }] });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('Error responses', () => {
+  it('returns 400, not 500, for a malformed order id', async () => {
+    const res = await request(app)
+      .get('/api/orders/not-an-id')
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(res.status).toBe(400);
+  });
+
+  it('returns a JSON 404 for an unknown API route', async () => {
+    const res = await request(app).get('/api/does-not-exist');
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Not found');
   });
 });
 
@@ -347,12 +409,23 @@ describe('PUT /api/orders/:id/pay', () => {
       .send({ id: 'pi_hack', status: 'succeeded' });
     expect(res.status).toBe(403);
   });
+
+  it('refuses to mark a cancelled order as paid', async () => {
+    await request(app)
+      .put(`/api/orders/${orderId}/cancel`)
+      .set('Authorization', `Bearer ${consumerToken}`);
+    const res = await request(app)
+      .put(`/api/orders/${orderId}/pay`)
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({ id: 'pi_late', status: 'succeeded' });
+    expect(res.status).toBe(400);
+  });
 });
 
 // ── Inventory: Stock Check on Order Create ─────────────────────────────────
 describe('POST /api/orders — inventory enforcement', () => {
   const orderWithProduct = (qty) => ({
-    items: [{ product: null, name: 'Tomatoes', image: 'tom.jpg', price: 2.99, quantity: qty }],
+    items: [{ product: productId, name: 'Tomatoes', image: 'tom.jpg', price: 2.99, quantity: qty }],
     shippingAddress: { street: '123 Main', city: 'Austin', state: 'TX', zipCode: '78701', country: 'USA' },
     subtotal: 2.99 * qty,
     shippingPrice: 0,

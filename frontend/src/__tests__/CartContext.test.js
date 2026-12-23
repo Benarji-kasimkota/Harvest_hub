@@ -74,6 +74,28 @@ describe('CartContext', () => {
     expect(screen.getByTestId('item-p1')).toHaveTextContent('Apple x1');
   });
 
+  it('does not let quantity go above the stock', async () => {
+    render(<CartProvider><TestCart /></CartProvider>);
+    await act(async () => { screen.getByRole('button', { name: 'Add Banana' }).click(); });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => { screen.getByRole('button', { name: 'More Banana' }).click(); });
+    }
+    expect(screen.getByTestId('item-p2')).toHaveTextContent('Banana x5');
+  });
+
+  it('does not let quantity drop below 1', async () => {
+    render(<CartProvider><TestCart /></CartProvider>);
+    await act(async () => { screen.getByRole('button', { name: 'Add Apple' }).click(); });
+    await act(async () => { screen.getByRole('button', { name: 'Less Apple' }).click(); });
+    expect(screen.getByTestId('item-p1')).toHaveTextContent('Apple x1');
+  });
+
+  it('starts with an empty cart when saved cart data is corrupted', () => {
+    localStorage.setItem('cart', '{not json');
+    render(<CartProvider><TestCart /></CartProvider>);
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
+  });
+
   it('calculates total price correctly for multiple items', async () => {
     render(<CartProvider><TestCart /></CartProvider>);
     await act(async () => { screen.getByRole('button', { name: 'Add Apple' }).click(); });

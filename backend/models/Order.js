@@ -11,7 +11,7 @@ const orderSchema = new mongoose.Schema({
   deliveryPerson: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentMethod: { type: String, default: 'stripe' },
   paymentIntentId: { type: String },
-  paymentResult: { id: String, status: String, email: String },
+  paymentResult: { id: String, status: String, update_time: String, email_address: String },
   subtotal: { type: Number, required: true },
   shippingPrice: { type: Number, default: 0 },
   tax: { type: Number, default: 0 },

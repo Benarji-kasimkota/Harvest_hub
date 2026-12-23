@@ -2,19 +2,37 @@ import React, { createContext, useContext, useReducer, useEffect } from 'react';
 
 const CartContext = createContext();
 
+// Keep quantities between 1 and what's in stock (when we know the stock)
+const clampQty = (qty, stock) => {
+  const n = Math.max(1, Math.floor(Number(qty) || 1));
+  return typeof stock === 'number' && stock > 0 ? Math.min(n, stock) : n;
+};
+
+// A corrupted or old cart in localStorage shouldn't crash the whole app
+const loadCart = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('cart'));
+    return Array.isArray(saved) ? saved.filter(i => i && i._id && typeof i.price === 'number') : [];
+  } catch {
+    return [];
+  }
+};
+
 const cartReducer = (state, action) => {
   switch (action.type) {
     case 'ADD_ITEM': {
       const exists = state.items.find(i => i._id === action.payload._id);
       const items = exists
-        ? state.items.map(i => i._id === action.payload._id ? { ...i, quantity: i.quantity + 1 } : i)
+        ? state.items.map(i => i._id === action.payload._id
+            ? { ...i, ...action.payload, quantity: clampQty(i.quantity + 1, action.payload.stock ?? i.stock) }
+            : i)
         : [...state.items, { ...action.payload, quantity: 1 }];
       return { ...state, items };
     }
     case 'REMOVE_ITEM':
       return { ...state, items: state.items.filter(i => i._id !== action.payload) };
     case 'UPDATE_QTY':
-      return { ...state, items: state.items.map(i => i._id === action.payload.id ? { ...i, quantity: action.payload.qty } : i) };
+      return { ...state, items: state.items.map(i => i._id === action.payload.id ? { ...i, quantity: clampQty(action.payload.qty, i.stock) } : i) };
     case 'CLEAR_CART':
       return { ...state, items: [] };
     default: return state;
@@ -23,7 +41,7 @@ const cartReducer = (state, action) => {
 
 export const CartProvider = ({ children }) => {
   const [state, dispatch] = useReducer(cartReducer, {
-    items: JSON.parse(localStorage.getItem('cart')) || []
+    items: loadCart()
   });
 
   useEffect(() => {

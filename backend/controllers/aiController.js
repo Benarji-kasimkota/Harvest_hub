@@ -4,6 +4,10 @@ const Product = require('../models/Product');
 const Review = require('../models/Review');
 const User = require('../models/User');
 
+// gemini-1.5-flash has been retired by Google; use a current model, and let
+// GEMINI_MODEL override it without a code change
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
 const getClient = () => {
   const key = process.env.GEMINI_API_KEY;
   if (!key || key === 'your_gemini_api_key') return null;
@@ -157,7 +161,7 @@ exports.getInsights = async (req, res, next) => {
     const today = new Date().toISOString().split('T')[0];
 
     const model = genAI.getGenerativeModel({
-      model: 'gemini-1.5-flash',
+      model: GEMINI_MODEL,
       systemInstruction: `You are HarvestHub's AI business assistant — an expert agricultural market analyst and inventory optimization specialist. Today is ${today}.
 
 Your role is to help fresh produce retailers:
@@ -212,7 +216,7 @@ Based on this data:
         generatedAt: new Date().toISOString(),
         dataPoints: analytics.topProducts.length,
         productsAnalyzed: analytics.stockSnapshot.length,
-        model: 'gemini-1.5-flash',
+        model: GEMINI_MODEL,
         tokensUsed: result.response.usageMetadata?.totalTokenCount ?? null,
       },
     });
@@ -263,7 +267,7 @@ const gemini = (systemInstruction, schema, temperature = 0.4) => {
   const genAI = getClient();
   if (!genAI) return null;
   return genAI.getGenerativeModel({
-    model: 'gemini-1.5-flash',
+    model: GEMINI_MODEL,
     systemInstruction,
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature },
   });
