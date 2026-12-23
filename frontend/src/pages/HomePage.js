@@ -4,6 +4,7 @@ import axios from '../utils/axios';
 import ProductCard from '../components/products/ProductCard';
 import FloatingVeggies from '../components/common/FloatingVeggies';
 import './HomePage.css';
+import { onImgError } from '../utils/imageFallback';
 
 const HomePage = () => {
   const [featured, setFeatured] = useState([]);
@@ -38,7 +39,7 @@ const HomePage = () => {
         </div>
         <div className="hero-image animate-slide-right">
           <div className="hero-img-wrapper">
-            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" alt="Fresh produce" />
+            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" alt="Fresh produce" onError={onImgError} />
             <div className="hero-img-badge">
               <span>🌿</span>
               <div><strong>100% Organic</strong><p>Certified Fresh</p></div>

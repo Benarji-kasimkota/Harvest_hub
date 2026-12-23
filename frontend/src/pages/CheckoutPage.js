@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import AddressAutocomplete from '../components/common/AddressAutocomplete';
 import toast from 'react-hot-toast';
 import './CheckoutPage.css';
+import { PLACEHOLDER_IMG, onImgError } from '../utils/imageFallback';
 
 // Without a publishable key, loadStripe() throws; run checkout in demo mode instead
 const RAW_STRIPE_KEY = process.env.REACT_APP_STRIPE_PUBLIC_KEY || '';
@@ -122,7 +123,7 @@ const CheckoutForm = () => {
             <h3>🛒 Order Review</h3>
             {items.map(item => (
               <div key={item._id} className="review-item">
-                <img src={item.image} alt={item.name} />
+                <img src={item.image || PLACEHOLDER_IMG} alt={item.name} onError={onImgError} />
                 <div><p>{item.name}</p><p className="review-qty">× {item.quantity}</p></div>
                 <span>${(item.price * item.quantity).toFixed(2)}</span>
               </div>

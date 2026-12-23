@@ -60,8 +60,17 @@
   .products-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+@media (max-width: 900px) {
+  /* Categories become a row of chips instead of a tall list */
+  .shop-sidebar { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .shop-sidebar h3 { display: none; }
+  .cat-btn { width: auto; white-space: nowrap; margin: 0; padding: 8px 14px; border: 1px solid #e2e8f0; background: white; border-radius: 999px; }
+}
+
 @media (max-width: 500px) {
   .products-grid { grid-template-columns: 1fr; }
+  .shop-toolbar { flex-direction: column; }
+  .shop-toolbar select { width: 100%; }
 }
 
 .results-count {

@@ -47,7 +47,7 @@
   opacity: 0;
 }
 
-.hero-content { display: flex; flex-direction: column; gap: 20px; z-index: 1; }
+.hero-content { position: relative; display: flex; flex-direction: column; gap: 20px; z-index: 1; }
 
 .hero-content h1 {
   font-size: 3.5rem;

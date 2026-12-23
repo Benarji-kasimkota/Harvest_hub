@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from '../utils/axios';
 import toast from 'react-hot-toast';
 import './AccountPage.css';
+import { PLACEHOLDER_IMG, onImgError } from '../utils/imageFallback';
 
 const AccountPage = () => {
   const { user, logout } = useAuth();
@@ -174,7 +175,7 @@ const AccountPage = () => {
                         <div className="order-products">
                           {order.items?.map((item, i) => (
                             <div key={i} className="order-product">
-                              <img src={item.image} alt={item.name} />
+                              <img src={item.image || PLACEHOLDER_IMG} alt={item.name} onError={onImgError} />
                               <span>{item.name}</span>
                               <span className="order-qty">× {item.quantity}</span>
                               <span className="order-price">${(item.price * item.quantity).toFixed(2)}</span>

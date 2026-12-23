@@ -25,9 +25,15 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; }
 
 main { min-height: 100vh; }
 
-.container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+/* Side padding only, so a page's own top/bottom padding isn't overridden */
+.container { max-width: 1200px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 
 .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
   background: var(--green);
   color: white;
   border: none;
@@ -40,9 +46,17 @@ main { min-height: 100vh; }
   transition: all 0.3s ease;
 }
 
+.btn-primary:disabled, .btn-outline:disabled, .btn-primary:disabled:hover, .btn-outline:disabled:hover { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-primary:focus-visible, .btn-outline:focus-visible { outline: 3px solid var(--green-light); outline-offset: 2px; }
+
 .btn-primary:hover { background: #1b4332; transform: translateY(-2px); }
 
 .btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
   background: transparent;
   color: var(--green);
   border: 2px solid var(--green);
@@ -69,6 +83,8 @@ main { min-height: 100vh; }
 
 .badge {
   display: inline-block;
+  width: fit-content;
+  align-self: flex-start;
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 12px;

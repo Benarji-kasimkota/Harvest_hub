@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import './ProductPage.css';
+import { PLACEHOLDER_IMG, onImgError } from '../utils/imageFallback';
 
 const StarRating = ({ value, onChange, size = 'md' }) => (
   <div className={`star-row star-${size}`}>
@@ -96,7 +97,7 @@ const ProductPage = () => {
 
       <div className="product-detail">
         <div className="product-detail-img">
-          <img src={product.image} alt={product.name} />
+          <img src={product.image || PLACEHOLDER_IMG} alt={product.name} onError={onImgError} />
         </div>
         <div className="product-detail-info">
           <span className="badge badge-green">{product.category}</span>
@@ -109,7 +110,7 @@ const ProductPage = () => {
             </div>
           )}
           <p className="detail-desc">{product.description}</p>
-          <p className="detail-price">${product.price}<span>/{product.unit}</span></p>
+          <p className="detail-price">${Number(product.price).toFixed(2)}<span>/{product.unit}</span></p>
           <div className="detail-stock">
             {product.stock > 0
               ? <span className="in-stock">✅ In Stock ({product.stock} {product.unit} available)</span>
