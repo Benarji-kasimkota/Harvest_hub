@@ -66,7 +66,8 @@ exports.updateProduct = async (req, res, next) => {
 
 exports.deleteProduct = async (req, res, next) => {
   try {
-    await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json({ message: 'Product deleted' });
   } catch (err) { next(err); }
 };
@@ -88,6 +89,9 @@ exports.getReviews = async (req, res, next) => {
 exports.addReview = async (req, res, next) => {
   try {
     const { rating, comment } = req.body;
+
+    const product = await Product.exists({ _id: req.params.id });
+    if (!product) return res.status(404).json({ message: 'Product not found' });
 
     const existing = await Review.findOne({ product: req.params.id, user: req.user.id });
     if (existing) return res.status(400).json({ message: 'You have already reviewed this product' });

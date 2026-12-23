@@ -83,6 +83,10 @@ exports.updateUserStatus = async (req, res, next) => {
     if (role && !VALID_ROLES.includes(role)) {
       return res.status(400).json({ message: 'Invalid role value' });
     }
+    // An admin can't lock themselves out
+    if (req.params.id === req.user.id && ((role && role !== 'admin') || (status && status !== 'active'))) {
+      return res.status(400).json({ message: 'You cannot change your own admin role or status' });
+    }
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { ...(status && { status }), ...(role && { role }) },
@@ -95,6 +99,9 @@ exports.updateUserStatus = async (req, res, next) => {
 
 exports.deleteUser = async (req, res, next) => {
   try {
+    if (req.params.id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot delete your own account' });
+    }
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json({ message: 'User deleted' });
@@ -116,17 +123,29 @@ exports.updateOrderStatus = async (req, res, next) => {
     if (!VALID_ORDER_STATUSES.includes(status)) {
       return res.status(400).json({ message: 'Invalid order status' });
     }
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true }
-    );
+    const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
+    const wasCancelled = order.status === 'cancelled';
+
+    order.status = status;
+    if (status === 'delivered' && !order.isDelivered) {
+      order.isDelivered = true;
+      order.deliveredAt = Date.now();
+    }
+    await order.save();
+
+    // Put items back in stock when an admin cancels an order
+    if (status === 'cancelled' && !wasCancelled) {
+      for (const item of order.items) {
+        if (item.product && item.quantity) {
+          await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } }).catch(() => {});
+        }
+      }
+    }
     res.json(order);
   } catch (err) { next(err); }
 };
 
-// ── Product Management ────────────────────────────────────────────────────────
 exports.getAllProducts = async (req, res, next) => {
   try {
     const query = {};

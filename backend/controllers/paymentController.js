@@ -7,32 +7,62 @@ const getStripe = () => {
   return require('stripe')(key);
 };
 
-exports.createPaymentIntent = async (req, res) => {
+const isStripeConfigured = () => getStripe() !== null;
+
+// Amount in cents for an order, always computed on the server
+const orderAmountCents = (order) => Math.round(order.totalPrice * 100);
+
+// POST /api/payment/create-payment-intent  { orderId }
+// The amount comes from the saved order, never from the browser.
+exports.createPaymentIntent = async (req, res, next) => {
   try {
     const stripe = getStripe();
     if (!stripe) {
-      return res.status(503).json({ message: 'Payment not configured. Set STRIPE_SECRET_KEY in .env' });
+      return res.status(503).json({ message: 'Payment not configured. Set STRIPE_SECRET_KEY in .env', demo: true });
     }
-    const { amount } = req.body;
-    if (!amount || amount <= 0) return res.status(400).json({ message: 'Invalid amount' });
+    const { orderId } = req.body || {};
+    if (!orderId) return res.status(400).json({ message: 'orderId is required' });
+
+    const order = await Order.findById(orderId);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.user.toString() !== req.user.id) return res.status(403).json({ message: 'Not authorized' });
+    if (order.isPaid) return res.status(400).json({ message: 'Order is already paid' });
+    if (order.status === 'cancelled') return res.status(400).json({ message: 'Order has been cancelled' });
+
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(amount * 100),
+      amount: orderAmountCents(order),
       currency: 'usd',
       payment_method_types: ['card'],
+      metadata: { orderId: order.id, userId: req.user.id },
     });
+    order.paymentIntentId = paymentIntent.id;
+    await order.save();
+
     res.json({ clientSecret: paymentIntent.client_secret, paymentIntentId: paymentIntent.id });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  } catch (err) { next(err); }
 };
 
-// Called from orderController after frontend confirms payment — verifies PI status with Stripe
+// Checks a PaymentIntent against an order: it must have succeeded, be for the
+// order's exact amount, and belong to this order.
+exports.verifyPaymentForOrder = async (paymentIntentId, order) => {
+  const stripe = getStripe();
+  if (!stripe) return true; // demo mode: Stripe not configured
+  const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+  if (!pi || pi.status !== 'succeeded') return false;
+  if (pi.amount !== orderAmountCents(order)) return false;
+  if (pi.metadata?.orderId && pi.metadata.orderId !== order.id) return false;
+  return true;
+};
+
+// Kept for backwards compatibility
 exports.verifyPaymentIntent = async (paymentIntentId) => {
   const stripe = getStripe();
-  if (!stripe) return true; // Skip verification if Stripe not configured
+  if (!stripe) return true;
   const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
   return pi.status === 'succeeded';
 };
+
+exports.isStripeConfigured = isStripeConfigured;
 
 // Stripe webhook — server-side payment confirmation (redundant safety net)
 exports.handleWebhook = async (req, res) => {
@@ -47,24 +77,29 @@ exports.handleWebhook = async (req, res) => {
   try {
     event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
   } catch (err) {
-    return res.status(400).json({ message: `Webhook signature verification failed: ${err.message}` });
+    return res.status(400).json({ message: 'Webhook signature verification failed' });
   }
 
-  if (event.type === 'payment_intent.succeeded') {
-    const pi = event.data.object;
-    const order = await Order.findOne({ paymentIntentId: pi.id });
-    if (order && !order.isPaid) {
-      order.isPaid = true;
-      order.paidAt = new Date();
-      order.status = 'processing';
-      order.paymentResult = {
-        id: pi.id,
-        status: pi.status,
-        update_time: new Date().toISOString(),
-        email_address: pi.receipt_email || '',
-      };
-      await order.save();
+  try {
+    if (event.type === 'payment_intent.succeeded') {
+      const pi = event.data.object;
+      const order = await Order.findOne({ paymentIntentId: pi.id });
+      if (order && !order.isPaid && pi.amount === orderAmountCents(order)) {
+        order.isPaid = true;
+        order.paidAt = new Date();
+        if (order.status === 'pending') order.status = 'processing';
+        order.paymentResult = {
+          id: pi.id,
+          status: pi.status,
+          update_time: new Date().toISOString(),
+          email_address: pi.receipt_email || '',
+        };
+        await order.save();
+      }
     }
+  } catch (err) {
+    console.error('[webhook] failed to update order:', err.message);
+    return res.status(500).json({ message: 'Webhook handling failed' });
   }
 
   res.json({ received: true });

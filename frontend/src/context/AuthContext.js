@@ -11,9 +11,13 @@ const authReducer = (state, action) => {
   }
 };
 
+const loadUser = () => {
+  try { return JSON.parse(localStorage.getItem('user')) || null; } catch { return null; }
+};
+
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, {
-    user: JSON.parse(localStorage.getItem('user')) || null,
+    user: loadUser(),
     isAuthenticated: !!localStorage.getItem('token'),
     loading: false
   });

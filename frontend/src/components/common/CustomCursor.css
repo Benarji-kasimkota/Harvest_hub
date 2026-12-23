@@ -1,4 +1,8 @@
-* { cursor: none !important; }
+/* Hide the system cursor only while the custom one is active, and keep the
+   text cursor in fields so people can see where they're typing */
+body.has-custom-cursor, body.has-custom-cursor * { cursor: none !important; }
+body.has-custom-cursor input, body.has-custom-cursor textarea,
+body.has-custom-cursor select, body.has-custom-cursor [contenteditable="true"] { cursor: auto !important; }
 
 .cursor-dot {
   position: fixed;
@@ -8,8 +12,9 @@
   border-radius: 50%;
   pointer-events: none;
   z-index: 99999;
-  transform: translate(-50%, -50%);
-  transition: width 0.2s, height 0.2s, background 0.2s;
+  top: 0; left: 0;
+  opacity: 0;
+  transition: width 0.2s, height 0.2s, background 0.2s, opacity 0.2s;
 }
 
 .cursor-ring {
@@ -20,8 +25,9 @@
   border-radius: 50%;
   pointer-events: none;
   z-index: 99998;
-  transform: translate(-50%, -50%);
-  transition: width 0.3s, height 0.3s, border-color 0.3s, background 0.3s;
+  top: 0; left: 0;
+  opacity: 0;
+  transition: width 0.3s, height 0.3s, border-color 0.3s, background 0.3s, opacity 0.2s;
 }
 
 .cursor-dot.hovering {
@@ -48,3 +54,5 @@
   height: 28px;
   background: rgba(82, 183, 136, 0.15);
 }
+
+.cursor-dot.visible, .cursor-ring.visible { opacity: 1; }

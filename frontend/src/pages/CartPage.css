@@ -170,6 +170,23 @@
 @media (max-width: 768px) { 
   .cart-layout { grid-template-columns: 1fr; }
   .cart-item { flex-wrap: wrap; }
+}
+
+/* Phones: name and price get their own row, controls sit under them */
+@media (max-width: 560px) {
+  .cart-item {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    grid-template-areas: "img info remove" "qty qty total";
+    gap: 10px 14px;
+    padding: 14px;
+  }
+  .cart-item img { grid-area: img; width: 64px; height: 64px; }
+  .cart-item .item-info { grid-area: info; align-self: center; }
+  .cart-item .item-info h3 { white-space: normal; }
+  .cart-item .item-qty { grid-area: qty; justify-self: start; }
+  .cart-item .item-total { grid-area: total; align-self: center; }
+  .cart-item .remove-btn { grid-area: remove; align-self: start; justify-self: end; width: 36px; }
   .cart-summary { position: static; }
 }
 

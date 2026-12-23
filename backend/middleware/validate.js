@@ -32,7 +32,7 @@ const validators = {
       .matches(/[a-z]/).withMessage('Password must contain a lowercase letter')
       .matches(/[0-9]/).withMessage('Password must contain a number'),
     body('role').optional()
-      .isIn(['consumer', 'retailer', 'delivery']).withMessage('Invalid role'),
+      .isIn(['consumer', 'retailer']).withMessage('Invalid role'),
     handleValidation,
   ],
 
@@ -77,7 +77,7 @@ const validators = {
     body('price').isFloat({ min: 0.01, max: 100000 }).withMessage('Price must be between 0.01 and 100,000'),
     body('category').isIn(VALID_CATEGORIES).withMessage('Invalid category'),
     body('stock').isInt({ min: 0, max: 1000000 }).withMessage('Stock must be 0–1,000,000'),
-    body('image').optional().trim().isURL({ require_protocol: true }).withMessage('Image must be a valid URL')
+    body('image').optional().trim().isURL({ require_protocol: true, require_tld: false }).withMessage('Image must be a valid URL')
       .isLength({ max: 2000 }).withMessage('Image URL too long'),
     body('unit').optional().trim().isIn(['kg', 'lb', 'bunch', 'piece', 'litre', 'dozen', 'bag'])
       .withMessage('Invalid unit'),
@@ -91,7 +91,7 @@ const validators = {
     body('price').optional().isFloat({ min: 0.01, max: 100000 }).withMessage('Invalid price'),
     body('category').optional().isIn(VALID_CATEGORIES).withMessage('Invalid category'),
     body('stock').optional().isInt({ min: 0, max: 1000000 }).withMessage('Invalid stock'),
-    body('image').optional().trim().isURL({ require_protocol: true }).withMessage('Image must be a valid URL')
+    body('image').optional().trim().isURL({ require_protocol: true, require_tld: false }).withMessage('Image must be a valid URL')
       .isLength({ max: 2000 }),
     body('unit').optional().trim().isIn(['kg', 'lb', 'bunch', 'piece', 'litre', 'dozen', 'bag']),
     handleValidation,
@@ -99,10 +99,8 @@ const validators = {
 
   // ── Orders ────────────────────────────────────────────────────────────────
   createOrder: [
-    body('items').isArray({ min: 1 }).withMessage('Order must have at least one item'),
-    body('items.*.name').trim().notEmpty().withMessage('Item name required')
-      .isLength({ max: 200 }).withMessage('Item name too long'),
-    body('items.*.price').isFloat({ min: 0 }).withMessage('Item price must be non-negative'),
+    body('items').isArray({ min: 1, max: 100 }).withMessage('Order must have at least one item'),
+    body('items.*.product').isMongoId().withMessage('Each item must reference a product'),
     body('items.*.quantity').isInt({ min: 1, max: 1000 }).withMessage('Item quantity must be 1–1000'),
     body('shippingAddress.street').trim().notEmpty().withMessage('Street address required')
       .isLength({ max: 200 }).withMessage('Street too long'),
@@ -114,10 +112,7 @@ const validators = {
       .matches(/^[\d\w\s\-]{3,10}$/).withMessage('Invalid zip code'),
     body('shippingAddress.country').trim().notEmpty().withMessage('Country required')
       .isLength({ max: 100 }).withMessage('Country too long'),
-    body('subtotal').isFloat({ min: 0 }).withMessage('Invalid subtotal'),
-    body('shippingPrice').isFloat({ min: 0 }).withMessage('Invalid shipping price'),
-    body('tax').isFloat({ min: 0 }).withMessage('Invalid tax'),
-    body('totalPrice').isFloat({ min: 0.01 }).withMessage('Total must be greater than 0'),
+    // Prices and totals are worked out on the server; any sent by the client are ignored
     handleValidation,
   ],
 

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import AIAssistant from './AIAssistant';
 import RetailerAITools from './RetailerAITools';
 import './RetailerDashboard.css';
+import { onImgError } from '../../utils/imageFallback';
 
 const categories = ['vegetables','fruits','meat','dairy','grains'];
 
@@ -220,14 +221,14 @@ const Products = () => {
         {products.length === 0 && <div className="empty-state"><p>No products yet. Add your first product! 🌱</p></div>}
         {products.map(p => (
           <div key={p._id} className="product-row card">
-            <img src={p.image} alt={p.name} onError={e => e.target.src='https://via.placeholder.com/70'} />
+            <img src={p.image} alt={p.name} onError={onImgError} />
             <div className="product-row-info">
               <h4>{p.name}</h4>
               <span className="category-tag">{p.category}</span>
               {p.featured && <span className="featured-tag">⭐ Featured</span>}
             </div>
             <div className="product-row-stats">
-              <span className="price">${p.price}/{p.unit}</span>
+              <span className="price">${Number(p.price).toFixed(2)}/{p.unit}</span>
               <span className={'stock ' + (p.stock < 10 ? 'low' : '')}>
                 {p.stock < 10 ? '⚠️' : '✅'} Stock: {p.stock}
               </span>

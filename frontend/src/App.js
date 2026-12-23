@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -33,6 +33,15 @@ const ConsumerLayout = ({ children }) => (
   <><Navbar /><main>{children}</main><Footer /></>
 );
 
+const NotFoundPage = () => (
+  <div className="container not-found">
+    <div className="not-found-emoji" aria-hidden="true">🥕</div>
+    <h1>Page not found</h1>
+    <p>We couldn't find that page. It may have moved, or the link may be wrong.</p>
+    <Link to="/shop" className="btn-primary">Browse the shop</Link>
+  </div>
+);
+
 const ChatbotWrapper = () => {
   const { isAuthenticated } = useAuth();
   return isAuthenticated ? <AIChatbot /> : null;
@@ -53,6 +62,7 @@ function AppRoutes() {
       <Route path="/admin/*" element={<RoleRoute allowedRoles={['admin']}><AdminDashboard /></RoleRoute>} />
       <Route path="/retailer/*" element={<RoleRoute allowedRoles={['retailer','admin']}><RetailerDashboard /></RoleRoute>} />
       <Route path="/delivery/*" element={<RoleRoute allowedRoles={['delivery','admin']}><DeliveryDashboard /></RoleRoute>} />
+      <Route path="*" element={<ConsumerLayout><NotFoundPage /></ConsumerLayout>} />
     </Routes>
   );
 }

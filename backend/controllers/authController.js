@@ -60,7 +60,7 @@ exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
-    if (!user) return res.status(401).json({ message: 'Invalid email or password' });
+    if (!user || !user.password) return res.status(401).json({ message: 'Invalid email or password' });
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
     if (user.status === 'pending') return res.status(403).json({ message: 'Your account is pending admin approval.' });
@@ -134,6 +134,7 @@ exports.updateProfile = async (req, res, next) => {
 exports.changePassword = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
+    if (!user || !user.password) return res.status(400).json({ message: 'Current password is incorrect' });
     const isMatch = await bcrypt.compare(req.body.currentPassword, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Current password is incorrect' });
     user.password = await bcrypt.hash(req.body.newPassword, 12);

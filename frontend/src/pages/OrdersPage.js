@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from '../utils/axios';
 import toast from 'react-hot-toast';
 import './OrdersPage.css';
+import { onImgError } from '../utils/imageFallback';
 
 const STATUS_STEPS = ['pending', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
 
@@ -76,7 +77,7 @@ const OrderCard = ({ order, onCancel }) => {
         <div className="order-items-preview">
           {order.items.slice(0, 3).map((item, i) => (
             <div key={i} className="order-item-preview">
-              <img src={item.image} alt={item.name} onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
+              <img src={item.image} alt={item.name} onError={onImgError} />
               <span>{item.name} × {item.quantity}</span>
             </div>
           ))}
@@ -94,7 +95,7 @@ const OrderCard = ({ order, onCancel }) => {
               <h4>Items Ordered</h4>
               {order.items.map((item, i) => (
                 <div key={i} className="order-item-row">
-                  <img src={item.image} alt={item.name} onError={e => { e.target.src = 'https://via.placeholder.com/56'; }} />
+                  <img src={item.image} alt={item.name} onError={onImgError} />
                   <div className="item-info">
                     <span className="item-name">{item.name}</span>
                     <span className="item-qty">Qty: {item.quantity}</span>

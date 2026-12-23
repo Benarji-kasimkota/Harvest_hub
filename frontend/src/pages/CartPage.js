@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from '../utils/axios';
 import toast from 'react-hot-toast';
 import './CartPage.css';
+import { PLACEHOLDER_IMG, onImgError } from '../utils/imageFallback';
 
 const TrashIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -108,11 +109,11 @@ const CartPage = () => {
         <div className="cart-items">
           {items.map(item => (
             <div key={item._id} className="cart-item card">
-              <img src={item.image} alt={item.name} />
+              <img src={item.image || PLACEHOLDER_IMG} alt={item.name} onError={onImgError} />
               <div className="item-info">
                 <h3>{item.name}</h3>
                 <p className="item-category">{item.category}</p>
-                <p className="item-price">${item.price}/{item.unit}</p>
+                <p className="item-price">${Number(item.price).toFixed(2)}/{item.unit}</p>
               </div>
               <div className="item-qty">
                 <button onClick={() => updateQuantity(item._id, Math.max(1, item.quantity - 1))}>−</button>
@@ -120,7 +121,7 @@ const CartPage = () => {
                 <button onClick={() => updateQuantity(item._id, item.quantity + 1)}>+</button>
               </div>
               <p className="item-total">${(item.price * item.quantity).toFixed(2)}</p>
-              <button onClick={() => handleRemove(item)} className="remove-btn" title="Remove item">
+              <button onClick={() => handleRemove(item)} className="remove-btn" title="Remove item" aria-label={`Remove ${item.name}`}>
                 <TrashIcon />
               </button>
             </div>
