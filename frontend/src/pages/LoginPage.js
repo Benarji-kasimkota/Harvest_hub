@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { EyeOpen, EyeClosed } from '../components/common/EyeIcon';
 import toast from 'react-hot-toast';
+import { IS_DEMO } from '../demo/config';
 import './AuthPage.css';
+
+// Only the GitHub Pages demo build (REACT_APP_DEMO=1) shows the demo account buttons.
+const DemoSignIn = IS_DEMO ? lazy(() => import('../demo/DemoBits').then(m => ({ default: m.DemoSignIn }))) : null;
 
 const LoginPage = () => {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -12,11 +16,10 @@ const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const signIn = async (email, password) => {
     setLoading(true);
     try {
-      const user = await login(form.email, form.password);
+      const user = await login(email, password);
       toast.success('Welcome back, ' + user.name + '! 🌿');
       if (user.role === 'admin') navigate('/admin');
       else if (user.role === 'retailer') navigate('/retailer');
@@ -27,6 +30,11 @@ const LoginPage = () => {
     } finally { setLoading(false); }
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    signIn(form.email, form.password);
+  };
+
   return (
     <div className="auth-page">
       <div className="auth-card card">
@@ -34,6 +42,7 @@ const LoginPage = () => {
           <h2>🌿 Welcome Back</h2>
           <p>Sign in to your HarvestHub account</p>
         </div>
+        {DemoSignIn && <Suspense fallback={null}><DemoSignIn disabled={loading} onPick={(email) => signIn(email, 'demo')} /></Suspense>}
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label>Email</label>

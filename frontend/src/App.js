@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -20,7 +20,12 @@ import DeliveryDashboard from './pages/delivery/DeliveryDashboard';
 import PrivateRoute from './components/common/PrivateRoute';
 import CustomCursor from './components/common/CustomCursor';
 import AIChatbot from './components/common/AIChatbot';
+import { IS_DEMO } from './demo/config';
 import './App.css';
+
+// GitHub Pages has no server to send every path to index.html, so the demo uses #/ links.
+const Router = IS_DEMO ? HashRouter : BrowserRouter;
+const DemoBanner = IS_DEMO ? lazy(() => import('./demo/DemoBits').then(m => ({ default: m.DemoBanner }))) : null;
 
 const RoleRoute = ({ children, allowedRoles }) => {
   const { isAuthenticated, user } = useAuth();
@@ -76,6 +81,7 @@ function App() {
           <Toaster position="top-right" />
           <AppRoutes />
           <ChatbotWrapper />
+          {DemoBanner && <Suspense fallback={null}><DemoBanner /></Suspense>}
         </Router>
       </CartProvider>
     </AuthProvider>
