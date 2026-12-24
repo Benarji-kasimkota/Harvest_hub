@@ -18,7 +18,7 @@ export function DemoBanner() {
         resetDemoData(); localStorage.removeItem('token'); localStorage.removeItem('user'); localStorage.removeItem('cart');
         window.location.hash = '#/'; window.location.reload();
       }}>Reset demo</button>
-      <a style={{ color: '#b7e4c7' }} href="https://github.com/Benarji-kasimkota/harvest_hub">Source code</a>
+      <a style={{ color: '#b7e4c7' }} href="https://github.com/Benarji-kasimkota/Harvest_hub">Source code</a>
       <button style={{ ...linkBtn, textDecoration: 'none' }} aria-label="Hide" onClick={() => setHidden(true)}>✕</button>
     </div>
   );

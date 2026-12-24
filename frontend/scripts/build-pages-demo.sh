@@ -4,7 +4,7 @@
 # Then in GitHub: Settings > Pages > Deploy from a branch > this branch, /docs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REPO_NAME="${REPO_NAME:-harvest_hub}"
+REPO_NAME="${REPO_NAME:-Harvest_hub}"
 REACT_APP_DEMO=1 PUBLIC_URL="/${REPO_NAME}" GENERATE_SOURCEMAP=false npx react-scripts build
 rm -rf ../docs
 cp -r build ../docs

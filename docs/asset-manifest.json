@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/harvest_hub/static/css/main.2818466a.css",
-    "main.js": "/harvest_hub/static/js/main.eec66a1a.js",
-    "static/js/422.b2f11508.chunk.js": "/harvest_hub/static/js/422.b2f11508.chunk.js",
-    "static/js/408.1a3dcbd5.chunk.js": "/harvest_hub/static/js/408.1a3dcbd5.chunk.js",
-    "index.html": "/harvest_hub/index.html"
+    "main.css": "/Harvest_hub/static/css/main.2818466a.css",
+    "main.js": "/Harvest_hub/static/js/main.e932785b.js",
+    "static/js/422.4bb0df8b.chunk.js": "/Harvest_hub/static/js/422.4bb0df8b.chunk.js",
+    "static/js/408.1a3dcbd5.chunk.js": "/Harvest_hub/static/js/408.1a3dcbd5.chunk.js",
+    "index.html": "/Harvest_hub/index.html"
   },
   "entrypoints": [
     "static/css/main.2818466a.css",
-    "static/js/main.eec66a1a.js"
+    "static/js/main.e932785b.js"
   ]
 }
